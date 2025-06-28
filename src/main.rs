@@ -33,12 +33,28 @@ use crate::program::Program;
 mod e621;
 mod program;
 
+mod pause;
+
 fn main() -> Result<(), Error> {
+    use std::process;
+    use std::io::Write;
     initialize_logger();
     log_system_information();
 
     let program = Program::new();
-    program.run()
+    // Custom panic hook to always pause on panic
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("\nProgram panicked: {info}");
+        crate::pause::pause();
+    }));
+
+    let result = program.run();
+    match &result {
+        Ok(_) => println!("\nPress any key to exit..."),
+        Err(e) => eprintln!("\nError: {e}\nPress any key to exit..."),
+    }
+    crate::pause::pause();
+    result
 }
 
 /// Initializes the logger with preset filtering.
